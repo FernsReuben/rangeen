@@ -1,0 +1,61 @@
+{
+  "model": "hybrid-density-coverage",
+  "weight": 0.5,
+  "nominalLightStrength": 0.53,
+  "validation": {
+    "atMeasuredStrength": {
+      "median": 3.01,
+      "p75": 5.16,
+      "p90": 7.11,
+      "max": 18.6,
+      "n": 98
+    },
+    "atNominalStrength": {
+      "median": 5.2,
+      "p75": 9.12,
+      "p90": 11.73,
+      "max": 20.79,
+      "n": 98
+    },
+    "worstAtNominal": [
+      {
+        "code": "350",
+        "deltaE00": 20.79
+      },
+      {
+        "code": "159",
+        "deltaE00": 20.63
+      },
+      {
+        "code": "649",
+        "deltaE00": 19.18
+      },
+      {
+        "code": "589",
+        "deltaE00": 13.47
+      },
+      {
+        "code": "135",
+        "deltaE00": 13.25
+      }
+    ],
+    "weightSweepMedian": {
+      "0.30": 5.2,
+      "0.35": 5.21,
+      "0.40": 5.26,
+      "0.45": 5.21,
+      "0.50": 5.2,
+      "0.55": 5.3,
+      "0.60": 5.48,
+      "0.65": 5.6,
+      "0.70": 5.88
+    }
+  },
+  "provenance": {
+    "calibratedOn": "Caran d'Ache Luminance 6901 chart (2023), measured light-end tints",
+    "pencils": 98,
+    "excluded": "Pencils whose stroke shows no measurable fade (strength null).",
+    "paper": "Pure white (linear RGB 1, 1, 1); real paper is not modelled.",
+    "tool": "tools/luminance-chart/calibrate_pressure_model.py"
+  }
+}

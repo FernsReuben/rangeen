@@ -2,6 +2,7 @@ import {
   hexToLab,
   hexToRgb,
   isValidHex,
+  rgbToHex,
   type Lab,
   type Rgb,
 } from "../color/color-conversion.ts";
@@ -27,6 +28,23 @@ export interface RawPencilRecord {
   finish?: "metallic";
   /** Short provenance key for `hex`, documented next to the data file. */
   color_source?: string | null;
+  /** Light-pressure tint measured from the same source as `hex`. */
+  light_tint?: RawLightTint | null;
+}
+
+export interface RawLightTint {
+  hex: string;
+  /** Optical density of the light tint relative to `hex`, 0–1; null if unmeasurable. */
+  strength: number | null;
+}
+
+/** A light-pressure tint measured from the maker's chart (never estimated). */
+export interface MeasuredLightTint {
+  hex: string;
+  rgb: Rgb;
+  lab: Lab;
+  /** Light density ÷ full density, measured on the chart; null when the stroke shows no measurable fade. */
+  strength: number | null;
 }
 
 /**
@@ -72,6 +90,8 @@ export interface Pencil {
   colorSource: string | null;
   /** Set sizes containing this pencil; empty when unknown. */
   sets: number[];
+  /** Light-pressure tint measured from the source; `null` when the source shows none. */
+  lightTint: MeasuredLightTint | null;
   metallic: boolean;
   issues: PencilIssue[];
 }
@@ -165,6 +185,20 @@ function validateRecord(value: unknown): RawPencilRecord | string {
     typeof r.color_source !== "string"
   ) {
     return "color_source must be a string";
+  }
+  if (r.light_tint !== undefined && r.light_tint !== null) {
+    const t = r.light_tint as Record<string, unknown>;
+    if (
+      typeof t !== "object" ||
+      typeof t.hex !== "string" ||
+      !isValidHex(t.hex)
+    )
+      return "light_tint.hex must be a valid HEX color";
+    if (
+      t.strength !== null &&
+      !(typeof t.strength === "number" && t.strength >= 0 && t.strength <= 1)
+    )
+      return "light_tint.strength must be a number from 0 to 1, or null";
   }
   return r as unknown as RawPencilRecord;
 }
@@ -298,6 +332,15 @@ export function buildCatalog(raw: unknown, source: string): PencilCatalog {
         cmyk: hex && r.cmyk ? r.cmyk : null,
         colorSource: hex ? (r.color_source ?? null) : null,
         sets: [...(r.sets ?? [])].sort((a, b) => a - b),
+        lightTint:
+          hex && r.light_tint
+            ? {
+                hex: rgbToHex(hexToRgb(r.light_tint.hex)),
+                rgb: hexToRgb(r.light_tint.hex),
+                lab: hexToLab(r.light_tint.hex),
+                strength: r.light_tint.strength,
+              }
+            : null,
         metallic,
         issues,
       };

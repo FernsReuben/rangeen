@@ -12,6 +12,7 @@ import {
 import { downsamplePixels } from "../../analysis/pixel-buffer.ts";
 import type { ColorSample, SampleSize } from "../../analysis/pixel-sampling.ts";
 import type { PencilMatch } from "../../catalog/color-matching.ts";
+import type { LayeredMatch } from "../../catalog/pressure.ts";
 import { catalogFor } from "../../catalog/pencil-ranges.ts";
 import { labToRgb } from "../../color/color-conversion.ts";
 import {
@@ -168,6 +169,21 @@ export function Studio({ id }: { id: string }) {
       result.added
         ? `Added ${pencilTitle(match.pencil, range === "all")} to ${result.paletteName}`
         : `${pencilTitle(match.pencil, range === "all")} is already in ${result.paletteName}`,
+    );
+  };
+
+  const addLayers = (combo: LayeredMatch, sourceHex: string) => {
+    const withRange = range === "all";
+    const results = combo.layers.map((layer) => ({
+      title: pencilTitle(layer.pencil, withRange),
+      ...paletteActions.addPencil(layer.pencil.id, sourceHex),
+    }));
+    const added = results.filter((r) => r.added).map((r) => r.title);
+    const paletteName = results[0]!.paletteName;
+    setToast(
+      added.length > 0
+        ? `Added ${added.join(" and ")} to ${paletteName}`
+        : `Both pencils are already in ${paletteName}`,
     );
   };
 
@@ -328,6 +344,7 @@ export function Studio({ id }: { id: string }) {
                 onSampleSizeChange={setSampleSize}
                 onUnlock={() => setLockedSample(null)}
                 onAddMatch={addMatch}
+                onAddLayers={addLayers}
               />
             )}
             {tab === "analysis" && (

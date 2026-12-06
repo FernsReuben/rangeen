@@ -5,16 +5,22 @@ import {
 import { formatLightfastness } from "../../catalog/lightfastness.ts";
 import type { Pencil, PencilCatalog } from "../../catalog/pencil-catalog.ts";
 import { rangeLabel } from "../../catalog/pencil-ranges.ts";
+import type { PencilApplication } from "../../catalog/pressure.ts";
 import { usePalettes } from "../../state/palette-store.ts";
 import { Check, Plus } from "../icons.tsx";
 import { PencilSwatch } from "./pencil-swatch.tsx";
 
+/** A match, optionally at a specific pressure (otherwise the full-pressure swatch). */
+export interface PressureAwareMatch extends PencilMatch {
+  application?: PencilApplication;
+}
+
 interface PencilMatchListProps {
   catalog: PencilCatalog;
-  matches: PencilMatch[];
+  matches: PressureAwareMatch[];
   /** Show which range each pencil belongs to (when matching across ranges). */
   showRange: boolean;
-  onAdd: (match: PencilMatch) => void;
+  onAdd: (match: PressureAwareMatch) => void;
 }
 
 export function PencilMatchList({
@@ -51,7 +57,8 @@ export function PencilMatchList({
   return (
     <ol className="match-list" aria-label="Closest pencils">
       {matches.map((match, index) => {
-        const { pencil, deltaE } = match;
+        const { pencil, deltaE, application } = match;
+        const hex = application?.hex ?? pencil.hex;
         const added = inPalette.has(pencil.id);
         const label = `${pencilTitle(pencil, showRange)}`;
         return (
@@ -59,7 +66,7 @@ export function PencilMatchList({
             <span className="match-rank" aria-hidden="true">
               {String(index + 1).padStart(2, "0")}
             </span>
-            <PencilSwatch hex={pencil.hex} />
+            <PencilSwatch hex={hex} />
             <span className="match-name">
               <span>
                 <span className="pencil-number">{pencil.code}</span>{" "}
@@ -69,7 +76,10 @@ export function PencilMatchList({
                 {showRange && (
                   <span className="range-tag">{rangeLabel(pencil)}</span>
                 )}
-                <span className="match-hex">{pencil.hex}</span>
+                {application?.pressure === "light" && (
+                  <PressureTag application={application} />
+                )}
+                <span className="match-hex">{hex}</span>
                 <LightfastnessBadge pencil={pencil} />
               </span>
             </span>
@@ -96,6 +106,37 @@ export function PencilMatchList({
         );
       })}
     </ol>
+  );
+}
+
+const BASIS_TITLE: Record<PencilApplication["basis"], string> = {
+  catalog: "Full-pressure swatch from the catalog",
+  measured: "Light-pressure tint measured from the maker's chart",
+  estimated:
+    "Light-pressure tint estimated from the full-pressure swatch by rangeen's pressure model",
+};
+
+/** "light · est." chip for a pencil application; nothing for a plain full-pressure swatch. */
+export function PressureTag({
+  application,
+}: {
+  application: PencilApplication;
+}) {
+  if (application.pressure === "full") {
+    return (
+      <span className="pressure-tag" title={BASIS_TITLE.catalog}>
+        full
+      </span>
+    );
+  }
+  const estimated = application.basis === "estimated";
+  return (
+    <span
+      className={`pressure-tag pressure-tag--light${estimated ? " pressure-tag--estimated" : ""}`}
+      title={BASIS_TITLE[application.basis]}
+    >
+      light · {estimated ? "est." : "measured"}
+    </span>
   );
 }
 

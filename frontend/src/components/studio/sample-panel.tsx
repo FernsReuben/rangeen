@@ -4,19 +4,31 @@ import {
   type ColorSample,
   type SampleSize,
 } from "../../analysis/pixel-sampling.ts";
-import {
-  findClosestPencils,
-  type PencilMatch,
-} from "../../catalog/color-matching.ts";
+import { findClosestPencils } from "../../catalog/color-matching.ts";
 import type { PencilCatalog } from "../../catalog/pencil-catalog.ts";
 import {
   COLOR_SOURCE_NOTES,
   type RangeSelection,
 } from "../../catalog/pencil-ranges.ts";
+import {
+  applicationsFor,
+  findClosestApplications,
+  findLayeredCombos,
+  LAYERING_MIN_GAIN,
+  layerTableFor,
+  type LayeredMatch,
+} from "../../catalog/pressure.ts";
+import { PRESSURE_MODEL } from "../../catalog/pressure-model.ts";
 import { labToLch } from "../../color/color-conversion.ts";
 import { useHoverSample } from "../../state/hover-sample-store.ts";
 import { Copy, Check, Unlock } from "../icons.tsx";
-import { PencilMatchList } from "./pencil-match-list.tsx";
+import { LayeredMatchList } from "./layered-match-list.tsx";
+import {
+  PencilMatchList,
+  PressureTag,
+  pencilTitle,
+  type PressureAwareMatch,
+} from "./pencil-match-list.tsx";
 import { PencilSwatch } from "./pencil-swatch.tsx";
 import { RangeSelector } from "./range-selector.tsx";
 
@@ -29,8 +41,17 @@ interface SamplePanelProps {
   sampleSize: SampleSize;
   onSampleSizeChange: (size: SampleSize) => void;
   onUnlock: () => void;
-  onAddMatch: (match: PencilMatch, sourceHex: string) => void;
+  onAddMatch: (match: PressureAwareMatch, sourceHex: string) => void;
+  onAddLayers: (combo: LayeredMatch, sourceHex: string) => void;
 }
+
+type MatchMode = "full" | "any" | "layered";
+
+const MATCH_MODES: Array<{ value: MatchMode; label: string }> = [
+  { value: "full", label: "Full pressure" },
+  { value: "any", label: "Any pressure" },
+  { value: "layered", label: "Two layers" },
+];
 
 const fmt = (n: number) =>
   Object.is(Math.round(n * 10) / 10, -0)
@@ -47,13 +68,36 @@ export function SamplePanel({
   onSampleSizeChange,
   onUnlock,
   onAddMatch,
+  onAddLayers,
 }: SamplePanelProps) {
   const hover = useHoverSample();
   const sample = lockedSample ?? hover;
-  const matches = useMemo(
-    () => (sample ? findClosestPencils(sample.lab, catalog.matchable) : []),
-    [sample, catalog],
-  );
+  const [mode, setMode] = useState<MatchMode>("full");
+  const matches = useMemo((): PressureAwareMatch[] => {
+    if (!sample) return [];
+    if (mode !== "any")
+      return findClosestPencils(sample.lab, catalog.matchable);
+    return findClosestApplications(sample.lab, applicationsFor(catalog)).map(
+      ({ application, deltaE }) => ({
+        pencil: application.pencil,
+        deltaE,
+        application,
+      }),
+    );
+  }, [sample, catalog, mode]);
+  // Layering searches every pencil pair (~90k for both ranges), so it runs only
+  // for a locked color, never on pointer movement.
+  const layered = useMemo(() => {
+    if (mode !== "layered" || !lockedSample || catalog.matchable.length < 2)
+      return null;
+    const best = findClosestApplications(
+      lockedSample.lab,
+      applicationsFor(catalog),
+      1,
+    )[0];
+    const combos = findLayeredCombos(lockedSample.lab, layerTableFor(catalog));
+    return { best, combos };
+  }, [mode, lockedSample, catalog]);
 
   return (
     <div className="sample-panel">
@@ -97,24 +141,111 @@ export function SamplePanel({
       {sample && (
         <section aria-label="Closest pencils" className="matches">
           <h3 className="panel-heading">
-            Closest pencils <span className="muted">· CIEDE2000</span>
+            {mode === "layered" ? "Two-pencil layers" : "Closest pencils"}{" "}
+            <span className="muted">· CIEDE2000</span>
           </h3>
           <RangeSelector value={range} onChange={onRangeChange} />
-          <PencilMatchList
-            catalog={catalog}
-            matches={matches}
-            showRange={range === "all"}
-            onAdd={(m) => onAddMatch(m, sample.hex)}
-          />
+          <MatchModeSelector value={mode} onChange={setMode} />
+          {mode !== "layered" ? (
+            <PencilMatchList
+              catalog={catalog}
+              matches={matches}
+              showRange={range === "all"}
+              onAdd={(m) => onAddMatch(m, sample.hex)}
+            />
+          ) : !lockedSample ? (
+            <p className="empty-hint">
+              Click the image to lock a color. Layer suggestions are worked out
+              for locked colors only.
+            </p>
+          ) : layered && layered.combos.length > 0 ? (
+            <>
+              {layered.best &&
+                layered.combos[0]!.deltaE >
+                  layered.best.deltaE - LAYERING_MIN_GAIN && (
+                  <div className="notice notice--quiet" role="note">
+                    <p>
+                      Layering doesn't beat a single pencil here:{" "}
+                      <strong>
+                        {pencilTitle(
+                          layered.best.application.pencil,
+                          range === "all",
+                        )}
+                      </strong>{" "}
+                      <PressureTag application={layered.best.application} /> is
+                      already ΔE {layered.best.deltaE.toFixed(1)} away.
+                    </p>
+                  </div>
+                )}
+              <LayeredMatchList
+                combos={layered.combos}
+                showRange={range === "all"}
+                onAdd={(combo) => onAddLayers(combo, sample.hex)}
+              />
+            </>
+          ) : (
+            <p className="empty-hint">
+              Not enough pencils with known colors to suggest layers.
+            </p>
+          )}
           <p className="fine-print">
-            {sourceNotes(matches.map((m) => m.pencil.colorSource))} Swatches are
-            approximations: paper, pressure, layering and lighting all change
-            how a pencil looks on the page. Metallic pencils are never
-            suggested.
+            {sourceNotes(matches.map((m) => m.pencil.colorSource))}{" "}
+            {mode !== "full" && <PressureNote />}{" "}
+            {mode === "layered" && (
+              <>
+                Layers are estimated by multiplying the two colors, as if each
+                were a transparent glaze on white paper. This hasn't been
+                checked against real layered swatches, and layer order, wax
+                build-up and burnishing aren't modelled: treat these as starting
+                points and test them on your paper.{" "}
+              </>
+            )}
+            Swatches are approximations: paper, pressure, layering and lighting
+            all change how a pencil looks on the page. Metallic pencils are
+            never suggested.
           </p>
         </section>
       )}
     </div>
+  );
+}
+
+function MatchModeSelector({
+  value,
+  onChange,
+}: {
+  value: MatchMode;
+  onChange: (mode: MatchMode) => void;
+}) {
+  return (
+    <fieldset className="segmented segmented--range">
+      <legend>Pressure and layering</legend>
+      {MATCH_MODES.map((option) => (
+        <label key={option.value} className="segment">
+          <input
+            type="radio"
+            name="match-mode"
+            value={option.value}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+          />
+          <span>{option.label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function PressureNote() {
+  const { errorAtNominal: e } = PRESSURE_MODEL;
+  return (
+    <>
+      Light-pressure tints for Luminance are measured from the faded end of the
+      chart's strokes. Polychromos tints are estimated from the full-pressure
+      swatch; checked against Luminance, estimates are typically ΔE{" "}
+      {e.median.toFixed(0)} off and 1 in 10 is more than ΔE {e.p90.toFixed(0)}{" "}
+      off.
+    </>
   );
 }
 

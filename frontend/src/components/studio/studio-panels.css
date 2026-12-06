@@ -829,8 +829,9 @@ select option {
 
 .match-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.2rem 0.5rem;
 }
 
 .lightfastness {
@@ -889,4 +890,75 @@ select option {
 
 .catalog-row {
   grid-template-columns: 1.15rem 2.3rem minmax(0, 1fr) auto auto;
+}
+
+/* Pressure and layering ------------------------------------------------- */
+
+.pressure-tag {
+  padding: 0.02rem 0.4rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-family: var(--font-wide);
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.pressure-tag--light {
+  border-color: rgb(94 200 240 / 0.4);
+  color: var(--color-cyan);
+}
+
+/* Estimated values get a dashed outline so they never read as measured. */
+.pressure-tag--estimated {
+  border-style: dashed;
+  border-color: rgb(255 144 96 / 0.5);
+  color: var(--color-peach);
+}
+
+.layer-row {
+  grid-template-columns: 1.4rem auto minmax(0, 1fr) auto auto;
+  align-items: start;
+}
+
+.layer-row .match-rank,
+.layer-row .icon-button,
+.layer-row .match-delta {
+  align-self: center;
+}
+
+.layer-swatches {
+  display: grid;
+  grid-template-columns: 1.15rem 2rem;
+  grid-template-rows: 1.15rem 1.15rem;
+  gap: 0.2rem 0.3rem;
+  align-items: center;
+}
+
+.layer-swatches > .swatch--md {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 2rem;
+  height: 2.5rem;
+}
+
+.layer-names {
+  gap: 0.3rem;
+}
+
+.layer-line {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.notice--quiet {
+  margin-bottom: 0.6rem;
+  border-color: var(--color-border);
+  background: rgb(255 255 255 / 0.03);
+}
+
+.notice--quiet .pressure-tag {
+  vertical-align: 0.1em;
 }

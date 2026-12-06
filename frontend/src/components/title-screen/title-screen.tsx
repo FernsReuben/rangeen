@@ -33,7 +33,7 @@ export function TitleScreen({ nextSectionId }: TitleScreenProps) {
             draggable={false}
           />
         </h1>
-        <p className="title-tagline offset-y-2">color tool.</p>
+        <p className="title-tagline">color tool.</p>
       </div>
 
       <button type="button" className="scroll-cue" onClick={goToNextSection}>
@@ -47,8 +47,8 @@ export function TitleScreen({ nextSectionId }: TitleScreenProps) {
               x2="1"
               y2="0"
             >
-              <stop offset="0" stopColor="#4070bc" />
-              <stop offset="1" stopColor="#ff6428" />
+              <stop offset="0" stopColor="#ff6428" />
+              <stop offset="1" stopColor="#00486c" />
             </linearGradient>
           </defs>
           <path

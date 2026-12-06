@@ -107,6 +107,10 @@ Each package has its own README with more detail:
 - **Luminance** swatch colors are measured from the scanned pencil strokes in
   Caran d'Ache's 2023 color chart, at the heavy-pressure end.
   → [LUMINANCE-SOURCE.md](frontend/src/catalog/data/LUMINANCE-SOURCE.md)
+- **Light pressure and layering:** Luminance light-pressure tints are measured
+  from the faded end of the same strokes. Polychromos light tints and all
+  two-pencil layers are estimates, labelled as such in the app.
+  → [PRESSURE-MODEL.md](frontend/src/catalog/data/PRESSURE-MODEL.md)
 
 Digital swatches are approximations. Paper, pressure, layering and lighting all
 change how a pencil looks on the page, so treat ΔE as a guide, not a promise.
@@ -130,7 +134,7 @@ change how a pencil looks on the page, so treat ΔE as a guide, not a promise.
 - [x] Polychromos and Luminance catalogs with CIEDE2000 matching
 - [x] Whole-image color analysis
 - [x] Drawing palettes
-- [ ] Light-pressure tints for layering suggestions
+- [x] Light-pressure tints and two-pencil layering suggestions
 - [ ] Region selection and per-region analysis (hosted, open-source segmentation; correctable masks)
 
 ## License
