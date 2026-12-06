@@ -24,15 +24,15 @@
   background:
     radial-gradient(
       ellipse 22% 30% at 50% 40%,
-      #1a2bff 0%,
-      #7a24ff 35%,
-      #ff2bc4 60%,
-      #e86a1f 82%,
+      #002c40 0%,
+      #00486c 35%,
+      #f03c08 62%,
+      #ff9060 82%,
       transparent 84%
     ),
     radial-gradient(
       ellipse 60% 70% at 50% 45%,
-      rgb(255 40 200 / 0.08),
+      rgb(255 100 40 / 0.08),
       transparent 70%
     ),
     var(--color-bg);
@@ -51,6 +51,16 @@
 .title-heading {
   margin: 0;
   line-height: 0;
+}
+
+.title-logo {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  /* Lift the logo off the blob with a soft dark halo and a faint orange glow. */
+  filter: drop-shadow(0 6px 18px rgb(6 8 10 / 0.6))
+    drop-shadow(0 0 24px rgb(255 100 40 / 0.25));
 }
 
 .wordmark {
@@ -80,7 +90,7 @@
 
 .title-tagline {
   justify-self: end;
-  margin: -1.2% 6% 0 0;
+  margin: 0.25% 6% 0 0;
   font-family: var(--font-wide);
   font-weight: 700;
   font-size: clamp(1.1rem, 4.2vw, 3.6rem);
@@ -89,8 +99,8 @@
   color: var(--color-mint);
   /* Slight chromatic split, like an old CRT. */
   text-shadow:
-    -2px 0 rgb(255 47 200 / 0.55),
-    2px 0 rgb(61 91 255 / 0.55),
+    -2px 0 rgb(255 100 40 / 0.55),
+    2px 0 rgb(64 112 188 / 0.55),
     0 0 18px rgb(230 255 248 / 0.25);
 }
 
@@ -116,7 +126,7 @@
 .scroll-cue svg {
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 0 10px rgb(255 79 216 / 0.45));
+  filter: drop-shadow(0 0 10px rgb(255 100 40 / 0.45));
   transition:
     filter 0.3s ease,
     scale 0.3s ease;
@@ -124,7 +134,7 @@
 
 .scroll-cue:hover svg {
   scale: 1.06;
-  filter: drop-shadow(0 0 16px rgb(255 79 216 / 0.8));
+  filter: drop-shadow(0 0 16px rgb(255 100 40 / 0.8));
 }
 
 .scroll-cue:focus-visible {

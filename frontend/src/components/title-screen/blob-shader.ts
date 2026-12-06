@@ -52,17 +52,22 @@ float fbm(vec2 p) {
 // Thermal / iridescent ramp: 0 = rim gold, 1 = deep core blue.
 vec3 palette(float t) {
   t = clamp(t, 0.0, 1.0);
-  vec3 gold    = vec3(0.98, 0.74, 0.26);
-  vec3 orange  = vec3(0.95, 0.38, 0.14);
-  vec3 magenta = vec3(1.00, 0.16, 0.76);
-  vec3 violet  = vec3(0.52, 0.14, 1.00);
-  vec3 blue    = vec3(0.10, 0.16, 1.00);
-  vec3 navy    = vec3(0.04, 0.04, 0.38);
-  vec3 c = mix(gold, orange, smoothstep(0.00, 0.10, t));
-  c = mix(c, magenta, smoothstep(0.10, 0.32, t));
-  c = mix(c, violet,  smoothstep(0.32, 0.52, t));
-  c = mix(c, blue,    smoothstep(0.52, 0.74, t));
-  c = mix(c, navy,    smoothstep(0.74, 1.00, t));
+  // Logo palette: peach and orange rim, a dark seam, then blue into deep teal.
+  vec3 peach     = vec3(1.00, 0.66, 0.53);
+  vec3 orange    = vec3(1.00, 0.39, 0.16);
+  vec3 deep      = vec3(0.94, 0.24, 0.03);
+  vec3 seam      = vec3(0.10, 0.05, 0.05);
+  vec3 blue      = vec3(0.25, 0.44, 0.74);
+  vec3 teal      = vec3(0.00, 0.28, 0.42);
+  vec3 deepTeal  = vec3(0.00, 0.17, 0.25);
+  vec3 core      = vec3(0.01, 0.06, 0.09);
+  vec3 c = mix(peach, orange, smoothstep(0.00, 0.10, t));
+  c = mix(c, deep,     smoothstep(0.10, 0.22, t));
+  c = mix(c, seam,     smoothstep(0.22, 0.32, t));
+  c = mix(c, blue,     smoothstep(0.32, 0.46, t));
+  c = mix(c, teal,     smoothstep(0.46, 0.66, t));
+  c = mix(c, deepTeal, smoothstep(0.66, 0.85, t));
+  c = mix(c, core,     smoothstep(0.85, 1.00, t));
   return c;
 }
 
@@ -104,7 +109,7 @@ void main() {
 
   // Hot highlight bands where the swirl peaks.
   float hot = smoothstep(0.58, 0.78, swirl) * light;
-  blob += hot * vec3(1.0, 0.55, 0.85) * 0.35;
+  blob += hot * vec3(0.55, 0.85, 1.0) * 0.35; // cyan-white highlights, like the logo
 
   // Warm glow just inside the edge.
   float edgeGlow = smoothstep(0.05, 0.0, -d) * inside;
@@ -120,18 +125,18 @@ void main() {
   float wisp = smoothstep(px * 1.6, 0.0, abs(d2)) * wispMask;
 
   // --- Background ----------------------------------------------------------
-  vec3 bg = vec3(0.028, 0.024, 0.038);
+  vec3 bg = vec3(0.024, 0.031, 0.039);
   float vignette = smoothstep(1.25, 0.15, length(p * vec2(0.85, 1.1)));
   bg *= 0.55 + 0.45 * vignette;
-  bg += 0.025 * fbm(p * 1.3 + t * 0.02) * vec3(0.5, 0.2, 0.7);
+  bg += 0.025 * fbm(p * 1.3 + t * 0.02) * vec3(0.1, 0.35, 0.5);
 
-  // Soft magenta halo outside the blob.
+  // Soft orange halo outside the blob.
   float halo = exp(-max(d, 0.0) * 9.0) * (1.0 - inside);
 
-  vec3 color = bg + halo * vec3(1.0, 0.18, 0.75) * 0.14;
+  vec3 color = bg + halo * vec3(1.0, 0.39, 0.16) * 0.14;
   color = mix(color, blob, inside);
-  color += rim  * vec3(1.0, 0.80, 0.38) * 0.95;
-  color += wisp * vec3(1.0, 0.82, 0.45) * 0.7;
+  color += rim  * vec3(1.0, 0.93, 0.85) * 0.95; // near-white rim, like the logo outline
+  color += wisp * vec3(1.0, 0.62, 0.42) * 0.7;
 
   // Dither to avoid banding in the dark gradients.
   color += (hash(gl_FragCoord.xy + fract(t)) - 0.5) * (2.0 / 255.0);

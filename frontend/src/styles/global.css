@@ -5,15 +5,20 @@
  */
 
 :root {
-  --color-bg: #07060a;
-  --color-surface: #100e16;
+  /* Palette taken from the logo: hot orange and deep teal-blue on near-black. */
+  --color-bg: #06080a;
+  --color-surface: #0d1216;
   --color-border: rgb(255 255 255 / 0.08);
-  --color-ink: #f3f0ff;
-  --color-muted: #8d86a3;
+  --color-ink: #f1f5f7;
+  --color-muted: #8b97a2;
   --color-mint: #e6fff8;
-  --color-pink: #ff4fd8;
-  --color-blue: #3d5bff;
-  --color-gold: #f6c56b;
+  --color-orange: #ff6428;
+  --color-orange-deep: #f03c08;
+  --color-orange-light: #ff9060;
+  --color-peach: #ffa888;
+  --color-teal: #00486c;
+  --color-blue: #4070bc;
+  --color-cyan: #5ec8f0;
 
   --font-display:
     "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;
@@ -60,7 +65,7 @@ body::after {
 }
 
 ::selection {
-  background: var(--color-pink);
+  background: var(--color-orange);
   color: var(--color-bg);
 }
 
